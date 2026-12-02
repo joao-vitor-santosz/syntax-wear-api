@@ -11,6 +11,7 @@ import {
   getOrders,
   updateOrder,
 } from "../src/services/orders.service.js";
+import { prisma } from "../src/utils/prisma.js";
 
 vi.mock("../src/services/orders.service.js", () => ({
   cancelOrder: vi.fn(),
@@ -18,6 +19,14 @@ vi.mock("../src/services/orders.service.js", () => ({
   getOrderById: vi.fn(),
   getOrders: vi.fn(),
   updateOrder: vi.fn(),
+}));
+
+vi.mock("../src/utils/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
 }));
 
 const createdAt = new Date("2026-01-01T00:00:00.000Z");
@@ -62,11 +71,24 @@ describe("Rotas de pedidos", () => {
 
   beforeEach(async () => {
     server = Fastify();
+    server.decorateRequest("authenticatedUser", null);
     server.setErrorHandler(errorHandler);
     server.register(jwt, { secret: "test-secret" });
     server.register(orderRoutes, { prefix: "/orders" });
     await server.ready();
 
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: 1,
+      firstName: "User",
+      lastName: "Test",
+      email: "user@example.com",
+      cpf: null,
+      birthDate: null,
+      phone: null,
+      createdAt,
+      updatedAt,
+      role: "USER",
+    });
     vi.mocked(getOrders).mockResolvedValue({
       orders: [orderWithItems],
       total: 1,

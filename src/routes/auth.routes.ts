@@ -1,9 +1,10 @@
 import { FastifyInstance } from "fastify";
-import { login, register } from "../controllers/auth.controller.js";
+import { login, profile, register } from "../controllers/auth.controller.js";
 import {
   csrfProtectionEnabled,
   getCsrfUserInfo,
 } from "../middlewares/csrf.middleware.js";
+import { authenticate } from "../middlewares/auth.middleware.js";
 
 export async function authRoutes(fastify: FastifyInstance) {
   if (csrfProtectionEnabled) {
@@ -92,4 +93,13 @@ export async function authRoutes(fastify: FastifyInstance) {
     },
     login,
   );
+
+  fastify.get("/profile", {
+    preHandler: [authenticate],
+    schema: {
+      tags: ["Auth"],
+      description: "Retorna informações do usuário autenticado",
+      security: [{ bearerAuth: [] }],
+    },
+  }, profile);
 }

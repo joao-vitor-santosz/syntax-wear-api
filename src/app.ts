@@ -67,6 +67,8 @@ const fastify = Fastify({
     }
 }});
 
+fastify.decorateRequest("authenticatedUser", null);
+
 fastify.register(jwt, {
   secret: process.env.JWT_SECRET!,
 });

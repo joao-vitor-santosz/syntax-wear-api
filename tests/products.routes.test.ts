@@ -11,6 +11,7 @@ import {
   getProducts,
   updateProduct,
 } from "../src/services/products.service.js";
+import { prisma } from "../src/utils/prisma.js";
 
 vi.mock("../src/services/products.service.js", () => ({
   createProduct: vi.fn(),
@@ -18,6 +19,14 @@ vi.mock("../src/services/products.service.js", () => ({
   getProductById: vi.fn(),
   getProducts: vi.fn(),
   updateProduct: vi.fn(),
+}));
+
+vi.mock("../src/utils/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
 }));
 
 const createdAt = new Date("2026-01-01T00:00:00.000Z");
@@ -56,11 +65,24 @@ describe("Rotas de produtos", () => {
 
   beforeEach(async () => {
     server = Fastify();
+    server.decorateRequest("authenticatedUser", null);
     server.setErrorHandler(errorHandler);
     server.register(jwt, { secret: "test-secret" });
     server.register(productRoutes, { prefix: "/products" });
     await server.ready();
 
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: 1,
+      firstName: "Admin",
+      lastName: "Test",
+      email: "admin@example.com",
+      cpf: null,
+      birthDate: null,
+      phone: null,
+      createdAt,
+      updatedAt,
+      role: "ADMIN",
+    });
     vi.mocked(getProducts).mockResolvedValue({
       data: [product],
       total: 1,

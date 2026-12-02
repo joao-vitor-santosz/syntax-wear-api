@@ -34,3 +34,11 @@ export const login = async (
     token,
   });
 };
+
+export const profile = async (request: FastifyRequest, reply: FastifyReply) => {
+  if (!request.authenticatedUser) {
+    return reply.status(401).send({ message: "Usuário não autenticado" });
+  }
+
+  return reply.send(request.authenticatedUser);
+};

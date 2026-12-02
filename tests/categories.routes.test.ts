@@ -11,6 +11,7 @@ import {
   getCategoryById,
   updateCategory,
 } from "../src/services/categories.service.js";
+import { prisma } from "../src/utils/prisma.js";
 
 vi.mock("../src/services/categories.service.js", () => ({
   createCategory: vi.fn(),
@@ -18,6 +19,14 @@ vi.mock("../src/services/categories.service.js", () => ({
   getCategories: vi.fn(),
   getCategoryById: vi.fn(),
   updateCategory: vi.fn(),
+}));
+
+vi.mock("../src/utils/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
 }));
 
 const createdAt = new Date("2026-01-01T00:00:00.000Z");
@@ -38,11 +47,24 @@ describe("Rotas de categorias", () => {
 
   beforeEach(async () => {
     server = Fastify();
+    server.decorateRequest("authenticatedUser", null);
     server.setErrorHandler(errorHandler);
     server.register(jwt, { secret: "test-secret" });
     server.register(categoryRoutes, { prefix: "/categories" });
     await server.ready();
 
+    vi.mocked(prisma.user.findUnique).mockImplementation(async ({ where }) => ({
+      id: where.id,
+      firstName: "Test",
+      lastName: "User",
+      email: "user@example.com",
+      cpf: null,
+      birthDate: null,
+      phone: null,
+      createdAt,
+      updatedAt,
+      role: where.id === 2 ? "USER" : "ADMIN",
+    }));
     vi.mocked(getCategories).mockResolvedValue({
       categories: [category],
       total: 1,

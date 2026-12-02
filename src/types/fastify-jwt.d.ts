@@ -1,4 +1,5 @@
 import "@fastify/jwt";
+import type { User } from "@prisma/client";
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
@@ -10,5 +11,11 @@ declare module "@fastify/jwt" {
       userId: number;
       role: "USER" | "ADMIN";
     };
+  }
+}
+
+declare module "fastify" {
+  interface FastifyRequest {
+    authenticatedUser: Omit<User, "password"> | null;
   }
 }

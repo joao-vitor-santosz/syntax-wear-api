@@ -4,10 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authRoutes } from "../src/routes/auth.routes.js";
 import { errorHandler } from "../src/middlewares/error.middleware.js";
 import { loginUser, registerUser } from "../src/services/auth.service.js";
+import { prisma } from "../src/utils/prisma.js";
 
 vi.mock("../src/services/auth.service.js", () => ({
   loginUser: vi.fn(),
   registerUser: vi.fn(),
+}));
+
+vi.mock("../src/utils/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
 }));
 
 const user: Awaited<ReturnType<typeof registerUser>> = {
@@ -28,8 +37,10 @@ describe("Rotas de autenticação", () => {
 
   beforeEach(async () => {
     server = Fastify();
+    server.decorateRequest("authenticatedUser", null);
     vi.mocked(registerUser).mockResolvedValue(user);
     vi.mocked(loginUser).mockResolvedValue(user);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(user);
     server.setErrorHandler(errorHandler);
     server.register(jwt, { secret: "test-secret" });
     server.register(authRoutes, { prefix: "/auth" });
@@ -91,6 +102,25 @@ describe("Rotas de autenticação", () => {
       email: "joao@example.com",
       password: "senha-segura",
     });
+  });
+
+  it("retorna o perfil completo do usuário sem a senha", async () => {
+    await server.ready();
+    const token = server.jwt.sign({ userId: user.id, role: user.role });
+
+    const response = await server.inject({
+      method: "GET",
+      url: "/auth/profile",
+      headers: { authorization: `Bearer ${token}` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      ...user,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    });
+    expect(response.json()).not.toHaveProperty("password");
   });
 
   it("rejeita o login quando a senha está incorreta", async () => {

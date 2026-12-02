@@ -1,20 +1,7 @@
 import { AuthRequest, RegisterRequest } from "../types/index.js";
 import { prisma } from "../utils/prisma.js";
+import { publicUserSelect } from "../utils/public-user-select.js";
 import bcrypt from "bcrypt";
-import type { Prisma } from "@prisma/client";
-
-const publicUserSelect = {
-  id: true,
-  firstName: true,
-  lastName: true,
-  email: true,
-  cpf: true,
-  birthDate: true,
-  phone: true,
-  createdAt: true,
-  updatedAt: true,
-  role: true,
-} satisfies Prisma.UserSelect;
 
 export const registerUser = async (payload: RegisterRequest) => {
   const existingUser = await prisma.user.findUnique({
