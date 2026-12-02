@@ -115,6 +115,16 @@ describe("Rotas de produtos", () => {
     });
   });
 
+  it("filtra produtos pelo ID da categoria", async () => {
+    const response = await server.inject({
+      method: "GET",
+      url: "/products?categoryId=15",
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(getProducts).toHaveBeenCalledWith({ categoryId: 15 });
+  });
+
   it("busca um produto pelo ID", async () => {
     const response = await server.inject({
       method: "GET",

@@ -34,6 +34,7 @@ export async function productRoutes(fastify: FastifyInstance) {
             minPrice: { type: "number" },
             maxPrice: { type: "number" },
             search: { type: "string" },
+            categoryId: { type: "number", minimum: 1 },
             sortBy: { type: "string", enum: ["price", "name", "createdAt"] },
             sortOrder: { type: "string", enum: ["asc", "desc"] },
           },
