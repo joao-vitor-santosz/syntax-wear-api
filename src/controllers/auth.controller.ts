@@ -25,7 +25,9 @@ export const login = async (
 
   const validation = loginSchema.parse(request.body as AuthRequest);
 
-  const user = await loginUser(validation);
+  const user = await loginUser(validation, reply);
+
+  if (!user) return;
 
   const token = request.server.jwt.sign({ userId: user.id, role: user.role });
 

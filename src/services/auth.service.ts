@@ -1,7 +1,14 @@
+import { FastifyReply } from "fastify";
 import { AuthRequest, RegisterRequest } from "../types/index.js";
 import { prisma } from "../utils/prisma.js";
 import { publicUserSelect } from "../utils/public-user-select.js";
 import bcrypt from "bcrypt";
+
+const BCRYPT_ROUNDS = 10;
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+  "invalid-user-password",
+  BCRYPT_ROUNDS,
+);
 
 export const registerUser = async (payload: RegisterRequest) => {
   const existingUser = await prisma.user.findUnique({
@@ -12,7 +19,7 @@ export const registerUser = async (payload: RegisterRequest) => {
     throw new Error("Email já cadastrado.");
   }
 
-  const hashedPassword = await bcrypt.hash(payload.password, 10);
+  const hashedPassword = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
 
   const newUser = await prisma.user.create({
     data: {
@@ -33,7 +40,7 @@ export const registerUser = async (payload: RegisterRequest) => {
   return newUser;
 };
 
-export const loginUser = async (data: AuthRequest) => {
+export const loginUser = async (data: AuthRequest, reply: FastifyReply) => {
   const user = await prisma.user.findUnique({
     where: {
       email: data.email,
@@ -44,14 +51,12 @@ export const loginUser = async (data: AuthRequest) => {
     },
   });
 
-  if(!user) {
-    throw new Error("Usuário não encontrado.");
-  }
+  const passwordHash = user?.password ?? DUMMY_PASSWORD_HASH;
+  const isValidPassword = await bcrypt.compare(data.password, passwordHash);
 
-  const isValidPassword = await bcrypt.compare(data.password, user.password);
-
-  if(!isValidPassword) {
-    throw new Error("Senha inválida.");
+  if (!user || !isValidPassword) {
+    reply.status(401).send({ message: "As credenciais estão incorretas." });
+    return;
   }
 
   const { password, ...userWithoutPassword } = user;
