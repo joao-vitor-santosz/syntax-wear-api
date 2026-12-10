@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { loginUser, registerUser } from "../services/auth.service.js";
+import { loginUser, loginWithGoogle, registerUser } from "../services/auth.service.js";
 import { AuthRequest, RegisterRequest } from "../types/index.js";
 import { loginSchema, registerSchema } from "../utils/validators.js";
 
@@ -50,4 +50,31 @@ export const profile = async (request: FastifyRequest, reply: FastifyReply) => {
   }
 
   return reply.send(request.authenticatedUser);
+};
+
+export const googleLogin = async (
+  request: FastifyRequest<{ Body: { credential: string } }>,
+  reply: FastifyReply,
+) => {
+  const { credential } = request.body;
+
+  if (!credential) {
+    return reply.status(400).send({ message: "Credencial do google obrigatória" });
+  }
+
+  const user = await loginWithGoogle(credential, reply);
+
+  if(!user) return;
+
+  const token = request.server.jwt.sign({ userId: user.id, role: user.role });
+
+  reply.setCookie("syntaxwear.token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24,
+  });
+
+  reply.status(200).send({ user });
 };

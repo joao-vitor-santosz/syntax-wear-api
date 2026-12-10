@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { login, profile, register } from "../controllers/auth.controller.js";
+import { googleLogin, login, profile, register } from "../controllers/auth.controller.js";
 import {
   csrfProtectionEnabled,
   getCsrfUserInfo,
@@ -102,4 +102,25 @@ export async function authRoutes(fastify: FastifyInstance) {
       security: [{ bearerAuth: [] }],
     },
   }, profile);
+
+  fastify.post(
+    "/google",
+    {
+      schema: {
+        tags: ["Auth"],
+        description: "Autentica um usuário via Google OAuth2 e retorna um token JWT",
+        body: {
+          type: "object",
+          required: ["credential"],
+          properties: {
+            credential: {
+              type: "string",
+              description: "Credencial do Google",
+            },
+          },
+        },
+      },
+    },
+    googleLogin
+  );
 }

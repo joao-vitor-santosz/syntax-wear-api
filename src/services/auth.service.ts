@@ -3,6 +3,7 @@ import { AuthRequest, RegisterRequest } from "../types/index.js";
 import { prisma } from "../utils/prisma.js";
 import { publicUserSelect } from "../utils/public-user-select.js";
 import bcrypt from "bcrypt";
+import { OAuth2Client } from "google-auth-library";
 
 const BCRYPT_ROUNDS = 10;
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
@@ -57,6 +58,44 @@ export const loginUser = async (data: AuthRequest, reply: FastifyReply) => {
   if (!user || !isValidPassword) {
     reply.status(401).send({ message: "As credenciais estão incorretas." });
     return;
+  }
+
+  const { password, ...userWithoutPassword } = user;
+  return userWithoutPassword;
+};
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+export const loginWithGoogle = async (
+  credential: string,
+  reply: FastifyReply,
+) => {
+  const ticket = await googleClient.verifyIdToken({
+    idToken: credential,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+
+  const payload = ticket.getPayload();
+
+  if (!payload || !payload.email) {
+    reply.status(401).send({ message: "Token inválido" });
+    return;
+  }
+
+  const { email, given_name, family_name } = payload;
+
+  let user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        firstName: given_name || "Usuário",
+        lastName: family_name || "",
+        email,
+        password: "", // Senha vazia, pois o login será feito via Google
+        role: "USER",
+      },
+    });
   }
 
   const { password, ...userWithoutPassword } = user;
