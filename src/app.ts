@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import "dotenv/config";
 import cors from "@fastify/cors";
-import cookie from "@fastify/cookie";
+import cookie, { fastifyCookie } from "@fastify/cookie";
 import csrf from "@fastify/csrf-protection";
 import helmet from "@fastify/helmet";
 import { productRoutes } from "./routes/products.routes.js";
@@ -71,6 +71,10 @@ fastify.decorateRequest("authenticatedUser", null);
 
 fastify.register(jwt, {
   secret: process.env.JWT_SECRET!,
+  cookie: {
+    cookieName: "syntaxwear.token",
+    signed: false, //Não estamos usando cookies assinados, pois o JWT já é seguro por si só
+  }
 });
 
 fastify.register(cors, {
@@ -83,7 +87,7 @@ fastify.register(cors, {
 });
 
 fastify.register(
-  cookie,
+  fastifyCookie,
   csrfSecrets ? { secret: csrfSecrets.cookieSecret } : {},
 );
 fastify.register(csrf, {

@@ -29,9 +29,16 @@ export const login = async (
 
   const token = request.server.jwt.sign({ userId: user.id, role: user.role });
 
+  reply.setCookie("syntaxwear.token", token, {
+    httpOnly: true, //Não acessível via JavaScript
+    secure: process.env.NODE_ENV === "production", // Apenas em HTTPS no ambiente de produção
+    sameSite: "lax", // Proteção contra CSRF - permite envio em requisições de mesmo site e links externos
+    path: "/", // Cookie disponível em todo o site
+    maxAge: 60 * 60 * 24, // 1 day
+  })
+
   reply.status(200).send({
-    user,
-    token,
+    user
   });
 };
 
