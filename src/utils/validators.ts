@@ -11,7 +11,7 @@ export const registerSchema = z.object({
   email: z.email("Email inválido"),
   password: z.string().min(6, "Senha deve ter no mínimo 6 caracteres"),
   cpf: z.string().optional(),
-  dateOfBirth: z.iso.date("Data de nascimento inválida").optional(),
+  birthDate: z.iso.date("Data de nascimento inválida").optional(),
   phone: z.string().optional(),
 });
 

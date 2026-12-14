@@ -1,5 +1,9 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { loginUser, loginWithGoogle, registerUser } from "../services/auth.service.js";
+import {
+  loginUser,
+  loginWithGoogle,
+  registerUser,
+} from "../services/auth.service.js";
 import { AuthRequest, RegisterRequest } from "../types/index.js";
 import { loginSchema, registerSchema } from "../utils/validators.js";
 
@@ -8,9 +12,17 @@ export const register = async (
   reply: FastifyReply,
 ) => {
   const validation = registerSchema.parse(request.body as RegisterRequest);
-  const user = await registerUser(validation);
+  const user = await registerUser(validation, reply);
 
   const token = request.server.jwt.sign({ userId: user.id, role: user.role });
+
+  reply.setCookie("syntaxwear.token", token, {
+    httpOnly: true, //Não acessível via JavaScript
+    secure: process.env.NODE_ENV === "production", // Apenas em HTTPS no ambiente de produção
+    sameSite: "lax", // Proteção contra CSRF - permite envio em requisições de mesmo site e links externos
+    path: "/", // Cookie disponível em todo o site
+    maxAge: 60 * 60 * 24, // 1 day
+  });
 
   reply.status(201).send({
     user,
@@ -22,7 +34,6 @@ export const login = async (
   request: FastifyRequest<{ Body: AuthRequest }>,
   reply: FastifyReply,
 ) => {
-
   const validation = loginSchema.parse(request.body as AuthRequest);
 
   const user = await loginUser(validation, reply);
@@ -37,10 +48,10 @@ export const login = async (
     sameSite: "lax", // Proteção contra CSRF - permite envio em requisições de mesmo site e links externos
     path: "/", // Cookie disponível em todo o site
     maxAge: 60 * 60 * 24, // 1 day
-  })
+  });
 
   reply.status(200).send({
-    user
+    user,
   });
 };
 
@@ -59,12 +70,14 @@ export const googleLogin = async (
   const { credential } = request.body;
 
   if (!credential) {
-    return reply.status(400).send({ message: "Credencial do google obrigatória" });
+    return reply
+      .status(400)
+      .send({ message: "Credencial do google obrigatória" });
   }
 
   const user = await loginWithGoogle(credential, reply);
 
-  if(!user) return;
+  if (!user) return;
 
   const token = request.server.jwt.sign({ userId: user.id, role: user.role });
 

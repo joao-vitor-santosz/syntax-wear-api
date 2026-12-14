@@ -60,7 +60,7 @@ export async function authRoutes(fastify: FastifyInstance) {
               description: "Senha do usuário (mínimo de 6 caracteres)",
             },
             cpf: { type: "string", description: "CPF do usuário" },
-            dateOfBirth: {
+            birthDate: {
               type: "string",
               description: "Data de nascimento no formato AAAA-MM-DD",
             },

@@ -11,14 +11,25 @@ const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
   BCRYPT_ROUNDS,
 );
 
-export const registerUser = async (payload: RegisterRequest) => {
-  const existingUser = await prisma.user.findUnique({
-    where: { email: payload.email },
+export const registerUser = async (payload: RegisterRequest, reply: FastifyReply) => {
+  const existingUser = await prisma.user.findFirst({
+    where: { 
+      OR: [{ email: payload.email }, { cpf: payload.cpf }],
+    },
   });
 
   if (existingUser) {
-    throw new Error("Email já cadastrado.");
+    if (existingUser.email === payload.email) {
+      return reply.status(409).send({ message: "E-mail já está cadastrado." });
+    }
+
+    if (existingUser.cpf && payload.cpf && existingUser.cpf === payload.cpf) {
+      return reply.status(409).send({ message: "CPF já está cadastrado." });
+    }
   }
+
+  console.log("Payload de registro:", payload);
+  console.log("payload.birthDate:", payload.birthDate);
 
   const hashedPassword = await bcrypt.hash(payload.password, BCRYPT_ROUNDS);
 
@@ -29,8 +40,8 @@ export const registerUser = async (payload: RegisterRequest) => {
       email: payload.email,
       password: hashedPassword,
       cpf: payload.cpf,
-      birthDate: payload.dateOfBirth
-        ? new Date(payload.dateOfBirth)
+      birthDate: payload.birthDate
+        ? new Date(payload.birthDate)
         : undefined,
       phone: payload.phone,
       role: "USER",
