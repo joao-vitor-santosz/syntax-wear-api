@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { googleLogin, login, profile, register } from "../controllers/auth.controller.js";
+import { googleLogin, login, profile, register, signOut } from "../controllers/auth.controller.js";
 import {
   csrfProtectionEnabled,
   getCsrfUserInfo,
@@ -123,4 +123,13 @@ export async function authRoutes(fastify: FastifyInstance) {
     },
     googleLogin
   );
+
+    fastify.post("/signout", {
+    preHandler: [authenticate],
+    schema: {
+      tags: ["Auth"],
+      description: "Faz logout do usuário removendo o cookie JWT",
+      security: [{ bearerAuth: [] }],
+    },
+  }, signOut);
 }
